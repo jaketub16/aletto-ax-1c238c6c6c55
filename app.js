@@ -68,7 +68,7 @@ function rng() {
 function platOk(ch) { return S.plat === 'all' ? true : S.plat === 'paid' ? PAID.includes(ch) : S.plat === 'li' ? ch === 'LinkedIn Ads' : ch === 'Meta Ads'; }
 
 // ---------------- aggregation (mirrors agg.py) ----------------
-const CNT = ['leads', 'ql', 'qu', 'sb', 'ss', 'sn', 'qs', 'ca', 'cb', 'ch', 'cn', 'sd', 'ab', 'ah', 'w'];
+const CNT = ['leads', 'ql', 'qu', 'sb', 'ss', 'sn', 'qs', 'ca', 'cb', 'ch', 'cn', 'sd', 'ab', 'ah', 'w', 'u'];
 const zero = () => ({spend: 0, cs: 0, impr: 0, clicks: 0, pl: 0, rev: 0, cash: 0, xcash: 0, ...Object.fromEntries(CNT.map(k => [k, 0])), xn: Object.fromEntries(CNT.map(k => [k, 0])), xu: Object.fromEntries(CNT.map(k => [k, 0])), ids: Object.fromEntries(CNT.map(k => [k, []]))});
 function hits(L, a, b) {
   const inr = d => d != null && d >= a && d <= b, M = L.m, coh = S.basis === 'cohort';
@@ -76,7 +76,7 @@ function hits(L, a, b) {
   if (coh && !created) return null;
   const has = arr => coh ? arr.length > 0 : arr.some(inr);
   const h = {leads: created, ql: created && L.q === 1, qu: created && L.q == null, sb: has(M.sb), ss: has(M.ss), sn: has(M.sn) && !has(M.ss), qs: has(M.qs), ca: has(M.ca || []), cb: has(M.cb), ch: has(M.ch), cn: has(M.cn) && !has(M.ch),
-    sd: has(M.sd), ab: has(M.ab), ah: has(M.ah), w: M.w != null && (coh || inr(M.w))};
+    sd: has(M.sd), ab: has(M.ab), ah: has(M.ah), u: has(M.u || []), w: M.w != null && (coh || inr(M.w))};
   h.rev = h.w ? M.rev : 0; h.cash = M.cash.reduce((s, [d, v]) => s + (coh || inr(d) ? v : 0), 0);
   return h;
 }
@@ -124,7 +124,7 @@ function exclTxt(o, k) { // "(excl. 1 old-account)" whenever a cost is divided b
 function derived(o) {
   const s = o.spend;
   return Object.assign(o, {ctr: dv(o.clicks, o.impr), cpm: o.impr ? s / o.impr * 1000 : null, cpl: cp(o, 'leads'), cpql: cp(o, 'ql'), cpsb: cp(o, 'sb'),
-    cpqs: cp(o, 'qs'), cpca: cp(o, 'ca'), cpcb: cp(o, 'cb'), cpch: cp(o, 'ch'), roas: o.cs ? (o.cash - (o.xcash || 0)) / o.cs : null, qlr: dv(o.ql, o.leads), sdr: dv(o.sd, o.ss),
+    cpqs: cp(o, 'qs'), cpca: cp(o, 'ca'), cac: cp(o, 'u'), cpcb: cp(o, 'cb'), cpch: cp(o, 'ch'), roas: o.cs ? (o.cash - (o.xcash || 0)) / o.cs : null, qlr: dv(o.ql, o.leads), sdr: dv(o.sd, o.ss),
     showr: dv(o.ss, o.ss + o.sn), hr: dv(o.ch, o.ch + o.cn)});
 }
 
@@ -187,7 +187,7 @@ const COLS = [
   ['spend', 'Spend', '$'], ['impr', 'Impressions', 'n', 1], ['clicks', 'Clicks', 'n', 1], ['ctr', 'Click-through rate', '%', 1], ['cpm', 'Cost per 1,000 impressions', '$', 1], ['pl', 'Platform-reported leads', 'n', 1],
   ['leads', 'Leads', 'c'], ['cpl', 'Cost per lead', '$'], ['ql', 'Quality leads', 'c', 0, 'leads'], ['qu', 'Revenue unknown', 'c'], ['cpql', 'Cost per quality lead', '$', 1],
   ['sb', 'Strats booked', 'c', 0, 'leads'], ['cpsb', 'Cost per Strat', '$', 1], ['ss', 'Strats showed', 'c', 0, 'sb'], ['sn', 'Strat no-shows', 'c'], ['qs', 'Qualified Strats', 'c', 0, 'ss'], ['cpqs', 'Cost per qualified Strat', '$'],
-  ['ca', 'Offers delivered (Asked $)', 'c', 0, 'ss'], ['cpca', 'Cost / Offer delivered', '$'], ['cb', 'Scopes booked', 'c', 1, 'qs'], ['cpcb', 'Cost per Scope booked', '$', 1], ['sdr', 'Same-day Scope %', '%', 1], ['ch', 'Scopes held', 'c', 1, 'cb'], ['cn', 'Scope no-shows', 'c', 1], ['cpch', 'Cost per Scope held', '$', 1],
+  ['ca', 'Offers delivered (Asked $)', 'c', 0, 'ss'], ['cpca', 'Cost / Offer delivered', '$'], ['u', 'Units sold', 'c', 0, 'ca'], ['cac', 'CAC (cost to acquire a customer)', '$'], ['cb', 'Scopes booked', 'c', 1, 'qs'], ['cpcb', 'Cost per Scope booked', '$', 1], ['sdr', 'Same-day Scope %', '%', 1], ['ch', 'Scopes held', 'c', 1, 'cb'], ['cn', 'Scope no-shows', 'c', 1], ['cpch', 'Cost per Scope held', '$', 1],
   ['ah', 'Alignments held', 'c', 0, 'ch'], ['w', 'Won', 'c', 0, 'ah'], ['rev', 'Revenue', '$', 1], ['cash', 'Cash collected', '$'], ['roas', 'Cash ÷ spend', 'x', 1]];
 const DEFKEY = {sdr: 'sd', ah: 'ah', sn: 'sn', cn: 'cn', pl: 'pl', qu: 'qu'};
 const NONE = {none: ['none yet', 'Money spent and none of this step yet'], na: ['spend not readable', 'Old Meta account: spend cannot be read, so no cost'], nt: ['no lead tracking', 'IG post boosts: spend with no lead tracking, so no cost per step']};
@@ -200,7 +200,7 @@ function cell(o, c) {
   if (kind === '$') {
     let cls = '';
     // Scopes are no longer a hero optimization metric (Blueprint offer delivered is the hero metric)
-    const base = {cpl: 'leads', cpql: 'ql', cpsb: 'sb', cpqs: 'qs', cpca: 'ca', cpcb: 'cb', cpch: 'ch'}[k];
+    const base = {cpl: 'leads', cpql: 'ql', cpsb: 'sb', cpqs: 'qs', cpca: 'ca', cac: 'u', cpcb: 'cb', cpch: 'ch'}[k];
     if (base && v == null) { const st = costState(o, base); if (st) return `<td><span class="z nb" title="${NONE[st][1]}">${NONE[st][0]}</span></td>`; }
     const ex = base && v != null ? exclTxt(o, base) : '';
     return `<td class="${cls}"${ex ? ` title="Cost divided by ${o[base] - o.xn[base]}, not ${o[base]}: ${ex}"` : ''}>${v == null ? '<span class="z">–</span>' : fmt$(v)}${ex ? `<small>(${ex})</small>` : ''}</td>`;
@@ -245,6 +245,7 @@ function renderAds() {
     + k('Quality leads', fmtN(T.ql) + `<small>${pct(T.qlr)}</small>`, `${cst(T.cpql, 'ql')} each · ${fmtN(T.qu)} revenue unknown`, '', 'ql')
     + k('Strats booked', fmtN(T.sb), `${fmtN(T.ss)} showed · show rate ${pct(T.showr)} (excl. cancels)`, '', 'sb') + k('Qualified Strats', fmtN(T.qs), `${cst(T.cpqs, 'qs')} each`, '', 'qs')
     + k('Offers delivered (Asked $)', fmtN(T.ca), `${cst(T.cpca, 'ca')} each · Blueprint hero metric`, '', 'ca')
+    + k('Units sold', fmtN(T.u), `CAC ${cst(T.cac, 'u')} · paid customers`, '', 'u')
     + k('Alignments held', fmtN(T.ah), `${fmtN(T.ab)} booked`, '', 'ah')
     + k('Won', fmtN(T.w), `${fmt$(T.rev)} deal value · ${fmt$(T.cash)} cash`, '', 'w');
   trend(a, b);
