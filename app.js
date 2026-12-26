@@ -387,7 +387,7 @@ function renderLeads() {
 
 // ---------------- SALES view ----------------
 const OWNERS = ['Rian', 'Saloumeh', 'MXB', 'Jake'];
-const OWN_LABEL = {MXB: 'Michael Xavier Burns', Jake: 'Jake Roper'};
+const OWN_LABEL = {MXB: 'Michael Xavier Burns', Jake: 'Jake R.'};
 function renderSales() {
   const [a, b] = rng(); const inr = d => d != null && d >= a && d <= b;
   const {N, T} = aggregate(a, b); derived(T);
